@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.NarayanGateway" parent="android:Theme.DeviceDefault.NoActionBar" />
+
+    <style name="Theme.NarayanGateway.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#081324</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.NarayanGateway</item>
+    </style>
+</resources>

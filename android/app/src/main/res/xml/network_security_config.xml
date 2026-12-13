@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Strict TLS by default for all LAN/WAN traffic. Never disable certificate validation. -->
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+            <!-- Allows user-installed local enterprise/LAN CA certificates trusted in Android Settings -->
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+
+    <!-- Loopback cleartext permitted ONLY for local ADB reverse development testing -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>

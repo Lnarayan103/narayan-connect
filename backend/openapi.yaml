@@ -1,0 +1,236 @@
+openapi: 3.0.3
+info:
+  title: Narayan Connect API
+  version: 1.0.2
+  description: Local-first Windows and Android network hub API. Windows OS and cellular audio adapters remain capability-gated.
+servers:
+  - url: http://127.0.0.1:8765/api/v1
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+        message: { type: string }
+paths:
+  /health:
+    get:
+      security: []
+      responses: {'200': {description: Service and database health}}
+  /bootstrap/status:
+    get:
+      security: []
+      responses: {'200': {description: Whether the local instance is initialized}}
+  /bootstrap/initialize:
+    post:
+      security: []
+      description: One-time setup. Requires X-Bootstrap-Secret header.
+      parameters:
+        - in: header
+          name: X-Bootstrap-Secret
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [displayName]
+              properties:
+                displayName: {type: string}
+                hostName: {type: string}
+      responses: {'201': {description: Owner and first host device created}, '409': {description: Already initialized}}
+  /pairing/token:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role: {type: string, enum: [master, client, guest]}
+      responses: {'201': {description: Short-lived one-time pairing token}}
+  /pairing/complete:
+    post:
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, name, deviceType]
+              properties:
+                token: {type: string}
+                name: {type: string}
+                deviceType: {type: string, enum: [master_android, client_android]}
+                platform: {type: string}
+                model: {type: string}
+                appVersion: {type: string}
+                publicKey: {type: string}
+      responses: {'201': {description: Paired device and access token}}
+  /devices:
+    get:
+      responses: {'200': {description: Devices belonging to current owner}}
+  /devices/{id}/heartbeat:
+    post:
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                appVersion: {type: string}
+                batteryPercent: {type: integer, minimum: 0, maximum: 100}
+                connection: {type: string, enum: [wifi, usb, ethernet, unknown]}
+      responses: {'200': {description: Heartbeat accepted}, '403': {description: Device ID mismatch}}
+  /network/status:
+    get:
+      responses: {'200': {description: Host network status, device-scoped reported interfaces and adapter capabilities}}
+  /network/interfaces:
+    get:
+      responses: {'200': {description: Host and owner-scoped reported network interfaces}}
+  /network/report:
+    post:
+      description: Replaces only the reporting device's own network interface snapshot; other devices' rows are preserved.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [interfaces]
+              properties:
+                interfaces: {type: array, maxItems: 30, items: {type: object}}
+                internet: {type: string, enum: [online, offline, unknown]}
+                hotspot: {type: string, enum: [on, off, unsupported, unknown]}
+      responses: {'200': {description: Device-scoped network snapshot stored}, '403': {description: Permission denied}}
+  /network/hotspot/start:
+    post:
+      responses: {'501': {description: Windows hotspot service is not installed}}
+  /network/hotspot/stop:
+    post:
+      responses: {'501': {description: Windows hotspot service is not installed}}
+  /calling/status:
+    get:
+      responses: {'200': {description: Master gateway status, reported capabilities and command-dispatch readiness}}
+  /calling/gateway-status:
+    post:
+      description: Master Android gateway reports command-listener readiness and detected capabilities. Reported capabilities are not treated as hardware-verified.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [adapter, state, capabilities]
+              properties:
+                adapter: {type: string, enum: [android_telecom, oem, external_hardware, none]}
+                state: {type: string, enum: [connecting, ready, degraded, unavailable]}
+                capabilities: {type: object, additionalProperties: {type: boolean}}
+      responses: {'200': {description: Gateway status accepted}, '403': {description: Master gateway required}}
+  /calling/dial:
+    post:
+      description: Queues a durable command for an online master Android gateway. Does not itself place a call.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [number, gatewayId, clientRequestId]
+              properties:
+                number: {type: string}
+                gatewayId: {type: string, format: uuid}
+                clientRequestId: {type: string, minLength: 8, maxLength: 100}
+      responses: {'202': {description: Command queued for Android gateway}, '409': {description: Master gateway unavailable}}
+  /calling/commands/pending:
+    get:
+      description: Master Android gateway polling fallback for pending, unexpired commands.
+      responses: {'200': {description: Pending gateway commands}}
+  /calling/commands/{id}/ack:
+    post:
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: {type: string, enum: [accepted, executing, succeeded, failed]}
+                gatewayCallId: {type: string}
+                failureCode: {type: string}
+                result: {type: object}
+      responses: {'200': {description: Command acknowledgement recorded}, '409': {description: Invalid command state transition}}
+  /calling/history:
+    get:
+      responses: {'200': {description: Call history for the authenticated device}}
+  /calling/{id}/answer:
+    post:
+      responses: {'202': {description: Answer command queued for master gateway}}
+  /calling/{id}/reject:
+    post:
+      responses: {'202': {description: Reject command queued for master gateway}}
+  /calling/{id}/hangup:
+    post:
+      responses: {'202': {description: Hangup command queued for master gateway}}
+  /calling/gateway-events:
+    post:
+      description: Master gateway reports actual native call-state events. Event IDs are idempotent.
+      responses: {'200': {description: Event accepted or recognized as duplicate}}
+  /messages:
+    get:
+      responses: {'200': {description: Encrypted message envelopes for this device}}
+    post:
+      responses: {'201': {description: Encrypted message envelope accepted}}
+  /auth/refresh:
+    post:
+      responses: {'200': {description: Rotated access token}}
+  /auth/logout:
+    post:
+      responses: {'200': {description: Current token revoked}}
+  /files:
+    get:
+      responses: {'200': {description: Files available to this device}}
+  /files/upload:
+    post:
+      description: Upload raw application/octet-stream. Requires X-File-Name and X-Receiver-Device-Id headers.
+      responses: {'201': {description: File stored locally with SHA-256 metadata}, '413': {description: File too large}}
+  /files/{id}/download:
+    get:
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {type: string, format: uuid}
+      responses: {'200': {description: File bytes}}
+  /files/{id}:
+    delete:
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {type: string, format: uuid}
+      responses: {'200': {description: File marked deleted and local bytes removed}}

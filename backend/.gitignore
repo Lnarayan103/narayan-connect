@@ -1,0 +1,11 @@
+﻿node_modules/
+dist/
+data/
+data-docker-seed/
+backups/
+.env
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+coverage/
+.DS_Store

@@ -1,0 +1,6 @@
+{
+  "name": "Narayan Connect Gateway",
+  "description": "Production Android companion gateway for Narayan Connect with SIM/Telecom integration, call-state synchronization, audio bridge diagnostics, USB/Wi-Fi telemetry, and secure backend pairing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

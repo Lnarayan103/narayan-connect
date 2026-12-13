@@ -1,0 +1,17 @@
+﻿.env
+.env.*
+!.env.example
+**/node_modules/
+**/dist/
+**/build/
+**/.gradle/
+**/.kotlin/
+**/.idea/
+**/data/
+**/backups/
+*.keystore
+*.jks
+*.pem
+*.key
+id_rsa
+id_ed25519

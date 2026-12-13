@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">Narayan Connect Gateway</string>
+    <string name="gateway_notification_channel_name">Gateway Operations</string>
+    <string name="gateway_notification_channel_desc">Persistent status for the Narayan Connect Android Gateway service and active calls.</string>
+    <string name="gateway_notification_title">Narayan Connect Gateway</string>
+    <string name="gateway_notification_stop">Stop Gateway</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_sim">SIMs</string>
+    <string name="nav_calling">Calling</string>
+    <string name="nav_audio">Audio</string>
+    <string name="nav_connectivity">Network</string>
+    <string name="nav_pairing">Pairing</string>
+    <string name="nav_logs">Logs</string>
+    <string name="nav_settings">Settings</string>
+    <string name="cd_gateway_icon">Narayan Connect Gateway emblem</string>
+    <string name="cd_refresh">Refresh telemetry</string>
+    <string name="cd_open_settings">Open settings</string>
+    <string name="cd_open_logs">Open gateway logs</string>
+    <string name="cd_navigate_back">Navigate back</string>
+    <string name="cd_scan_qr">Scan pairing QR code</string>
+    <string name="cd_backspace">Delete last digit</string>
+    <string name="cd_place_call">Place native cellular call</string>
+    <string name="cd_answer_call">Answer incoming call</string>
+    <string name="cd_reject_call">Reject incoming call</string>
+    <string name="cd_end_call">Disconnect active call</string>
+    <string name="cd_toggle_mute">Toggle call microphone mute</string>
+    <string name="cd_toggle_speaker">Toggle speakerphone routing</string>
+</resources>

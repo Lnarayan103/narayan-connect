@@ -1,0 +1,1246 @@
+# AI STUDIO MASTER PROMPT — NARAYAN CONNECT ANDROID GATEWAY
+
+## 1. ROLE AND OBJECTIVE
+
+Act as a senior Android architect, Kotlin engineer, Android Telecom specialist, networking engineer, backend integration engineer and application security engineer.
+
+Build a complete, production-oriented native Android application named:
+
+**Narayan Connect Gateway**
+
+This is the Android companion gateway for an existing Windows + Node.js application named Narayan Connect.
+
+The Android application will run on a physical Android smartphone and communicate with the existing Narayan Connect backend hosted on a Windows PC.
+
+The application must support:
+
+1. Android SIM and cellular network detection.
+2. Incoming and outgoing cellular call handling, subject to Android permissions and capabilities.
+3. Call-state synchronization with the Windows PC and other paired clients.
+4. Investigation and implementation of a bidirectional call-audio bridge where the hardware, Android OS and privileges actually permit it.
+5. USB and Wi-Fi connectivity with the Windows PC.
+6. Gateway health monitoring.
+7. Secure device pairing and authentication.
+8. Automatic reconnection and background operation.
+9. Accurate capability reporting.
+10. A polished, modern Android interface.
+
+**Do not create a mockup, static UI, prototype or simulated functionality. Build a real Android project with working native code.**
+
+Do not claim that a feature works merely because its UI exists.
+
+---
+
+## 2. EXISTING ENVIRONMENT
+
+### Windows PC
+
+- Operating system: Windows 11 Pro.
+- Backend: Node.js + Express + TypeScript.
+- Database: SQLite.
+- Realtime communication: Socket.IO.
+- Backend API port: 8765.
+- Backend base path: `/api/v1`.
+- Frontend: React + TypeScript.
+- Backend currently runs on the Windows PC.
+
+### Existing backend
+
+Project name: `narayan-connect-backend`
+
+Current backend version: `1.0.0`
+
+Default development URL:
+
+`http://127.0.0.1:8765/api/v1`
+
+Important: Android cannot access the PC's `127.0.0.1` address. For real Android-to-PC communication, support a configurable PC LAN address with HTTPS and a trusted certificate. The backend must be configured for an appropriate LAN bind address and TLS before production LAN use.
+
+Do not disable TLS validation or use an insecure certificate trust-all implementation.
+
+### Android target device
+
+Initial physical test device:
+
+- Manufacturer: OnePlus
+- Model: CPH2467
+- Android: 16
+- SDK: 36
+
+The application must also be architected to support other compatible Android devices.
+
+### Existing network topology
+
+The intended network path is:
+
+`Phone SIM → USB tethering → Windows PC → Windows Wi-Fi Hotspot → Other devices`
+
+The Android gateway must support both USB and Wi-Fi communication with the PC.
+
+The phone may remain connected through USB tethering while using Wi-Fi to communicate with the PC, if the device supports this simultaneous configuration. Test this instead of assuming it works.
+
+Do not configure or modify any external router. Router functionality is outside the initial scope.
+
+---
+
+## 3. TECHNOLOGY STACK
+
+Use native Android development.
+
+Required:
+
+- Kotlin.
+- Jetpack Compose.
+- Material 3.
+- AndroidX.
+- Kotlin Coroutines.
+- StateFlow and SharedFlow.
+- Retrofit or Ktor for REST.
+- OkHttp.
+- Socket.IO client compatible with the existing backend.
+- Room only if persistent structured local storage is required.
+- Android Keystore for sensitive key material.
+- WorkManager for deferrable background work.
+- Foreground Service for continuous gateway operation when justified.
+- Hilt or another maintainable dependency injection solution.
+- Gradle Kotlin DSL.
+
+Avoid unnecessary libraries.
+
+Use MVVM or Clean Architecture with clear separation between:
+
+- UI.
+- Domain.
+- Data.
+- Network.
+- Telephony.
+- Audio.
+- Connectivity.
+- Background services.
+- Security.
+
+Minimum Android SDK: choose a practical baseline compatible with the required Telecom APIs, and document it. Target the current stable Android SDK available in the development environment.
+
+---
+
+## 4. APPLICATION ARCHITECTURE
+
+Create these major modules or equivalent packages:
+
+### A. Core
+
+- Application initialization.
+- Dependency injection.
+- Logging.
+- Error handling.
+- App configuration.
+- Lifecycle management.
+
+### B. Backend
+
+- REST API client.
+- Socket.IO client.
+- Authentication.
+- Pairing.
+- Heartbeat.
+- Reconnection manager.
+- API error handling.
+
+### C. Gateway
+
+- Gateway service.
+- Device identity.
+- Capability detection.
+- Gateway state.
+- Event synchronization.
+- Health reporting.
+
+### D. Telephony
+
+- SIM detection.
+- Subscription information.
+- Call state monitoring.
+- Incoming call handling.
+- Outgoing call initiation.
+- Call control integration.
+- Call history synchronization.
+
+### E. Audio
+
+- Audio capability inspection.
+- Audio routing.
+- Supported audio transport.
+- Two-way audio session management.
+- Failure reporting.
+
+### F. Connectivity
+
+- USB connection detection.
+- Wi-Fi connection detection.
+- PC endpoint discovery/configuration.
+- Network switching.
+- Connection recovery.
+
+### G. Security
+
+- Secure token storage.
+- Certificate validation.
+- Device identity.
+- Permission management.
+- Sensitive data protection.
+
+---
+
+## 5. EXISTING BACKEND API CONTRACT
+
+This section is mandatory.
+
+Integrate with the existing backend. Do not rename existing endpoints, invent response fields, or assume functionality that is not implemented.
+
+All API paths below are relative to:
+
+`/api/v1`
+
+### 5.1 Device pairing
+
+Owner PC creates a pairing token:
+
+`POST /pairing/token`
+
+Authentication:
+
+`Authorization: Bearer <owner-access-token>`
+
+Request:
+
+```json
+{
+  "role": "master"
+}
+```
+
+Response:
+
+```json
+{
+  "token": "<one-time-pairing-token>",
+  "role": "master",
+  "expiresAt": "<ISO-8601 timestamp>"
+}
+```
+
+The Android application must provide a secure pairing screen.
+
+Support:
+
+- QR scanning.
+- Manual pairing token entry.
+- PC server URL configuration.
+- Pairing progress.
+- Expiration handling.
+- Retry on failure.
+
+Complete pairing:
+
+`POST /pairing/complete`
+
+This endpoint does not require an existing device bearer token.
+
+Request:
+
+```json
+{
+  "token": "<one-time-pairing-token>",
+  "name": "Narayan Android Gateway",
+  "deviceType": "master_android",
+  "platform": "Android",
+  "model": "CPH2467",
+  "appVersion": "1.0.0",
+  "publicKey": "<optional-public-key>"
+}
+```
+
+The backend returns:
+
+- Device information.
+- Access token.
+- Token-related fields from its token service.
+
+Parse the actual response schema from the existing backend implementation. Do not assume a token field name without verifying it.
+
+The master Android phone must pair as:
+
+`deviceType = master_android`
+
+The requested pairing role must be `master`.
+
+Store the returned access token using encrypted Android Keystore-backed storage.
+
+Never log pairing tokens or access tokens.
+
+### 5.2 Authentication
+
+All authenticated REST requests must use:
+
+`Authorization: Bearer <access-token>`
+
+Implement:
+
+- Secure token persistence.
+- Expiration handling.
+- Refresh token endpoint integration if supported.
+- Logout.
+- Revoked token handling.
+- Authentication failure recovery.
+
+Existing endpoints:
+
+- `POST /auth/refresh`
+- `POST /auth/logout`
+
+Inspect the backend implementation to determine exact request and response formats.
+
+Never assume that a refresh token exists if the backend does not issue one.
+
+### 5.3 Device inventory
+
+`GET /devices`
+
+`GET /devices/:id`
+
+`GET /devices/:id/permissions`
+
+`POST /devices/:id/heartbeat`
+
+Heartbeat request:
+
+```json
+{
+  "appVersion": "1.0.0",
+  "batteryPercent": 85,
+  "connection": "wifi"
+}
+```
+
+Supported connection values:
+
+- wifi
+- usb
+- ethernet
+- unknown
+
+Use the actual device UUID returned by pairing.
+
+Do not generate a replacement UUID after successful pairing.
+
+### 5.4 Network endpoints
+
+`GET /network/status`
+
+`GET /network/interfaces`
+
+`POST /network/report`
+
+`POST /network/usage`
+
+Network report example:
+
+```json
+{
+  "interfaces": [
+    {
+      "name": "USB Tethering",
+      "kind": "usb",
+      "address": "192.0.2.10",
+      "state": "up",
+      "isDefault": false
+    }
+  ],
+  "internet": "online",
+  "hotspot": "unknown"
+}
+```
+
+Allowed interface kinds:
+
+- usb
+- wifi
+- ethernet
+- virtual
+- other
+
+Allowed interface states:
+
+- up
+- down
+- unknown
+
+Allowed internet states:
+
+- online
+- offline
+- unknown
+
+Allowed hotspot states:
+
+- on
+- off
+- unsupported
+- unknown
+
+Report only information actually available to the application.
+
+Do not fabricate interface addresses or internet connectivity.
+
+### 5.5 Calling endpoints
+
+`GET /calling/status`
+
+`POST /calling/dial`
+
+`GET /calling/history`
+
+`POST /calling/:id/answer`
+
+`POST /calling/:id/reject`
+
+`POST /calling/:id/hangup`
+
+The existing dial request schema is:
+
+```json
+{
+  "number": "+911234567890",
+  "gatewayId": "<master-gateway-uuid>",
+  "clientRequestId": "<unique-request-id>"
+}
+```
+
+Important existing backend behavior:
+
+- `/calling/status` currently reports the telephony adapter unavailable.
+- `/calling/dial` validates and records the request, then returns HTTP 501.
+- `/calling/:id/answer`, `/reject` and `/hangup` currently return HTTP 501.
+- These endpoints do not currently dispatch commands to the Android phone.
+
+Therefore:
+
+**Never display a successful remote call merely because `/calling/dial` was requested.**
+
+The application must detect HTTP 501 and display a truthful unsupported/not-ready state.
+
+Implement native local call initiation separately from remote backend command dispatch.
+
+### 5.6 Gateway call events
+
+The master gateway reports actual call events through:
+
+`POST /calling/gateway-events`
+
+Request example:
+
+```json
+{
+  "eventId": "<unique-event-id>",
+  "event": "incoming",
+  "gatewayCallId": "<native-call-session-id>",
+  "number": "+911234567890"
+}
+```
+
+Supported events:
+
+- incoming
+- answered
+- ended
+- failed
+
+Optional:
+
+- number
+- reason
+
+For answered:
+
+```json
+{
+  "eventId": "<unique-event-id>",
+  "event": "answered",
+  "gatewayCallId": "<native-call-session-id>"
+}
+```
+
+For ended:
+
+```json
+{
+  "eventId": "<unique-event-id>",
+  "event": "ended",
+  "gatewayCallId": "<native-call-session-id>"
+}
+```
+
+For failed:
+
+```json
+{
+  "eventId": "<unique-event-id>",
+  "event": "failed",
+  "gatewayCallId": "<native-call-session-id>",
+  "reason": "CALL_FAILED"
+}
+```
+
+Use unique event IDs and retry safely.
+
+The backend stores event identifiers to prevent duplicate processing.
+
+Do not include phone numbers in logs, crash reports or analytics.
+
+The backend hashes supplied numbers before storing them. Do not assume that this means every other client-side storage location is protected.
+
+### 5.7 Realtime Socket.IO
+
+Connect to the same backend origin.
+
+Authentication handshake:
+
+```javascript
+{
+  auth: {
+    token: accessToken
+  }
+}
+```
+
+Listen for:
+
+- `server.ready`
+- `device.online`
+- `device.offline`
+- `device.heartbeat`
+- `device.revoked`
+- `device.permissions.updated`
+- `network.status`
+- `message.received`
+- `call.incoming`
+- `call.answered`
+- `call.ended`
+- `call.failed`
+
+Client heartbeat event:
+
+```javascript
+socket.emit("client.heartbeat", {
+  appVersion: "1.0.0"
+});
+```
+
+Implement reconnect with exponential backoff and jitter.
+
+Handle:
+
+- Internet loss.
+- Wi-Fi to USB-related connectivity changes.
+- PC backend restart.
+- Socket disconnection.
+- Authentication expiration.
+- Device revocation.
+
+### 5.8 Important backend integration gaps
+
+The existing backend is version 1.0.0 and is not yet a complete remote telephony or Windows network-control implementation.
+
+Do not invent missing routes.
+
+The following capabilities are not yet implemented:
+
+1. Windows hotspot start/stop adapter.
+2. Windows Internet Connection Sharing control.
+3. Remote command dispatch from backend to master Android gateway.
+4. Actual Android cellular call-control adapter.
+5. Bidirectional cellular call-audio bridge.
+
+Create clean Android interfaces so these capabilities can be added later.
+
+Document the exact additional backend contracts required for remote commands, including:
+
+- Command ID.
+- Target gateway ID.
+- Command type.
+- Payload.
+- Creation timestamp.
+- Expiration.
+- Acknowledgement.
+- Execution result.
+- Failure reason.
+
+Propose a versioned Socket.IO command protocol or REST command queue, but do not pretend it already exists.
+
+---
+
+## 6. SIM AND TELEPHONY IMPLEMENTATION
+
+This is a core requirement.
+
+Detect:
+
+- SIM availability.
+- SIM state.
+- Carrier/operator information when permitted.
+- Subscription count.
+- Active subscription information.
+- Mobile network type.
+- Cellular signal information where accessible.
+- Roaming status where accessible.
+
+Use the appropriate Android APIs, including:
+
+- TelephonyManager.
+- SubscriptionManager.
+- TelephonyCallback.
+- TelecomManager.
+- RoleManager.
+- InCallService where applicable.
+
+Respect Android permissions and runtime consent.
+
+### Incoming calls
+
+Implement the appropriate Android Telecom integration.
+
+Evaluate whether the application needs to request the default dialer role using RoleManager.
+
+If acting as a default dialer, implement a valid InCallService and required telecom metadata.
+
+If using a CallScreeningService instead, clearly explain its limitations. Do not claim it offers full call control.
+
+Handle:
+
+- Incoming.
+- Ringing.
+- Answered.
+- Rejected.
+- Disconnected.
+- Missed.
+- Failed.
+
+Synchronize verified call state events to the backend.
+
+### Outgoing calls
+
+Support native local outgoing call initiation.
+
+Use the appropriate TelecomManager and dialer APIs.
+
+Check permissions and user consent.
+
+Never initiate a call without an explicit user action or an authorized remote command.
+
+Do not silently place calls.
+
+### Call control
+
+Implement only controls genuinely supported by the selected Android integration.
+
+For example:
+
+- Answer.
+- Reject.
+- Disconnect.
+- Mute.
+- Speaker routing.
+
+Verify each control on the physical device.
+
+Do not use Accessibility Service as a shortcut to bypass Android's Telecom security model.
+
+### Multi-SIM
+
+Support dual-SIM devices.
+
+Provide subscription selection where Android permits it.
+
+Never assume SIM slot 1 is always the active calling SIM.
+
+---
+
+## 7. TWO-WAY CALL AUDIO BRIDGE
+
+This requirement must be investigated seriously.
+
+Desired architecture:
+
+`Remote client ↔ Windows PC ↔ Android Gateway ↔ Cellular network`
+
+The target is bidirectional audio:
+
+- Remote client microphone → cellular call uplink.
+- Cellular call downlink → remote client speaker.
+
+However, Android restricts cellular call audio capture.
+
+Important restrictions:
+
+- `VOICE_CALL` audio capture is generally restricted to privileged/system applications.
+- Normal microphone recording does not provide reliable access to both sides of a cellular call.
+- Android playback capture APIs do not provide a general-purpose way to capture cellular call audio.
+- Being the default dialer does not automatically grant unrestricted call PCM access.
+- Root access, system privileges, OEM-specific APIs or external hardware may be required.
+
+### Required implementation strategy
+
+First perform a device capability investigation.
+
+Create:
+
+`AudioBridgeCapabilityChecker`
+
+It must inspect and report:
+
+- Android version.
+- Device manufacturer and model.
+- Available audio input/output routes.
+- Available audio sources.
+- Required permissions.
+- Whether the app has privileged access.
+- Whether supported two-way audio is actually available.
+
+Build an `AudioBridgeProvider` interface.
+
+Possible implementations:
+
+1. Native privileged provider, only if genuinely available.
+2. OEM-specific provider, only if verified.
+3. External hardware audio interface provider, if supported.
+4. Unsupported provider, with a clear explanation.
+
+Do not silently record cellular conversations.
+
+Do not upload call audio without explicit consent.
+
+Do not create fake PCM streams or simulate successful audio bridging.
+
+### Audio bridge status values
+
+- supported
+- unsupported
+- permission_required
+- privileged_access_required
+- hardware_required
+- testing_required
+- error
+
+The UI must explain the exact reason when unsupported.
+
+If the target OnePlus device cannot support the feature through public Android APIs, report that fact instead of hiding it.
+
+---
+
+## 8. USB AND WI-FI CONNECTIVITY
+
+The Android phone must communicate with the Windows PC using both supported paths.
+
+### USB mode
+
+Detect USB connection state.
+
+Provide:
+
+- USB connection status.
+- USB debugging status if detectable.
+- Connection health.
+- PC endpoint availability.
+- Last successful connection.
+- Reconnection state.
+
+Do not require USB debugging for ordinary production communication.
+
+ADB must not be treated as the production transport.
+
+ADB reverse forwarding may be used for development/testing only.
+
+### Wi-Fi mode
+
+Detect:
+
+- Wi-Fi enabled/disabled.
+- Current connected network.
+- Signal strength where accessible.
+- Network changes.
+- Backend reachability.
+
+Provide configurable PC server address.
+
+Support QR-based server configuration.
+
+### Connection priority
+
+Use this default priority:
+
+1. USB-based direct communication if a supported, production-grade transport is actually implemented.
+2. Wi-Fi LAN.
+3. Manual endpoint fallback.
+
+Do not claim that USB connection automatically provides an Android-to-PC application channel. USB tethering is normally the phone-to-PC internet uplink; it does not automatically expose the PC backend to an Android application.
+
+Validate the actual routing topology on the physical device.
+
+### Network switching
+
+If Wi-Fi is lost:
+
+- Attempt available supported alternate connections.
+- Do not repeatedly spam the server.
+- Keep the gateway state visible.
+- Resume synchronization after connectivity returns.
+
+If both transports are available, avoid duplicate event submission.
+
+---
+
+## 9. WINDOWS HOTSPOT INTEGRATION
+
+The Windows PC, not the Android phone, is responsible for creating the Wi-Fi hotspot in the intended topology.
+
+The target arrangement is:
+
+`Android SIM → USB tether → Windows USB network interface → Windows Mobile Hotspot → Client devices`
+
+The Android application should report relevant phone-side status and connect to the PC backend.
+
+The Windows backend currently returns HTTP 501 for hotspot start/stop.
+
+Do not implement fake Windows hotspot control inside the Android application.
+
+Provide UI states for:
+
+- Phone USB tethering detected.
+- PC connection reachable.
+- PC internet status.
+- PC hotspot status.
+- Connected client count, only if the Windows backend actually provides it.
+
+The future Windows service must own Windows hotspot and ICS operations with administrator consent.
+
+Do not change external router configuration.
+
+---
+
+## 10. BACKGROUND GATEWAY SERVICE
+
+Implement a robust foreground gateway service.
+
+It should:
+
+- Maintain authenticated backend connectivity.
+- Monitor call-state changes.
+- Report gateway health.
+- Send heartbeats.
+- Recover after network interruptions.
+- Maintain safe reconnection behavior.
+- Respect Android battery and background restrictions.
+
+Use a persistent notification while the gateway service is active.
+
+Notification should show:
+
+- Gateway running.
+- Backend connected/disconnected.
+- Active call status where appropriate.
+- A stop action.
+
+Do not hide the service.
+
+Use BOOT_COMPLETED only after the user explicitly enables auto-start and after verifying Android's restrictions.
+
+Never silently restart a stopped gateway without user consent.
+
+---
+
+## 11. SECURITY
+
+Security is mandatory.
+
+Implement:
+
+- Android Keystore-backed credential storage.
+- HTTPS certificate validation.
+- Secure WebSocket connections.
+- Unique device identity.
+- Token rotation where backend supports it.
+- Device revocation handling.
+- Permission-aware features.
+- Input validation.
+- Secure error handling.
+- No secrets in logs.
+- No hardcoded backend tokens.
+- No hardcoded owner credentials.
+- No public internet exposure by default.
+
+Never:
+
+- Disable TLS verification.
+- Use a trust-all certificate manager.
+- Store tokens in SharedPreferences as plaintext.
+- Print tokens in Logcat.
+- Upload phone numbers or call audio to analytics.
+- Bypass Android permission dialogs.
+- Automatically grant permissions.
+- Use hidden APIs without documenting their limitations.
+
+Use encrypted local storage for sensitive settings.
+
+---
+
+## 12. USER INTERFACE
+
+Build a professional dark/light responsive Android interface.
+
+App name:
+
+**Narayan Connect Gateway**
+
+### Screen 1 — Dashboard
+
+Show:
+
+- Gateway status.
+- Backend status.
+- Device identity.
+- SIM status.
+- Carrier information where available.
+- Cellular network type.
+- Battery level.
+- USB status.
+- Wi-Fi status.
+- Active connection.
+- Last heartbeat.
+- Audio bridge capability.
+- Current call status.
+
+### Screen 2 — SIM Manager
+
+Show:
+
+- SIM 1.
+- SIM 2 if available.
+- Carrier.
+- Network type.
+- SIM state.
+- Active subscription.
+- Signal information where accessible.
+
+### Screen 3 — Calling
+
+Show:
+
+- Dial pad.
+- Number input.
+- SIM selection.
+- Call status.
+- Answer.
+- Reject.
+- End call.
+- Mute.
+- Speaker.
+
+Only display controls that are actually supported.
+
+### Screen 4 — Audio Bridge
+
+Show:
+
+- Audio bridge support.
+- Microphone availability.
+- Speaker availability.
+- Audio route.
+- Capability result.
+- Permission status.
+- Hardware requirements.
+- Diagnostic test.
+
+### Screen 5 — Connectivity
+
+Show:
+
+- USB connection.
+- Wi-Fi connection.
+- PC server address.
+- Backend reachability.
+- Active transport.
+- Reconnect status.
+- Last successful synchronization.
+
+### Screen 6 — Device Pairing
+
+Show:
+
+- QR scanner.
+- Manual token input.
+- Server URL.
+- Pairing progress.
+- Pairing result.
+- Device UUID.
+- Authentication status.
+
+### Screen 7 — Gateway Logs
+
+Show sanitized logs only.
+
+Do not expose:
+
+- Access tokens.
+- Pairing tokens.
+- Private keys.
+- Full phone numbers.
+- Raw audio.
+
+### Screen 8 — Settings
+
+Include:
+
+- Server URL.
+- Auto reconnect.
+- Gateway auto-start.
+- Notification settings.
+- Connection preference.
+- Diagnostics.
+- Permission management.
+- About.
+- Disconnect device.
+- Logout.
+
+---
+
+## 13. ERROR HANDLING
+
+Create centralized error models.
+
+Handle:
+
+- API unavailable.
+- HTTP 401.
+- HTTP 403.
+- HTTP 404.
+- HTTP 409.
+- HTTP 413.
+- HTTP 429.
+- HTTP 501.
+- TLS certificate failure.
+- Socket disconnection.
+- Pairing expiration.
+- Device revocation.
+- SIM unavailable.
+- Permission denied.
+- Unsupported Telecom integration.
+- Audio bridge unsupported.
+- USB unavailable.
+- Wi-Fi unavailable.
+
+The user must see clear error messages.
+
+Never convert an HTTP 501 into a success message.
+
+---
+
+## 14. TESTING REQUIREMENTS
+
+Create unit tests, integration tests and physical-device test instructions.
+
+### Unit tests
+
+Test:
+
+- Token storage.
+- Pairing request parsing.
+- API response parsing.
+- Heartbeat.
+- Reconnection logic.
+- Event deduplication.
+- Call-state transitions.
+- Capability detection.
+- Error handling.
+
+### Integration tests
+
+Test:
+
+1. Android pairs with existing backend.
+2. Access token is stored securely.
+3. Socket.IO connects.
+4. `server.ready` is received.
+5. Heartbeat succeeds.
+6. Device appears in Windows device inventory.
+7. Network status is reported.
+8. Gateway call events are accepted.
+9. Revoked tokens are rejected.
+10. Network interruption and reconnection work.
+
+### Physical-device tests
+
+Use the OnePlus CPH2467 Android 16 phone.
+
+Test:
+
+- SIM detection.
+- Dual-SIM behavior if available.
+- Incoming call detection.
+- Native outgoing call.
+- Answer and reject.
+- End call.
+- Audio capability.
+- USB tethering.
+- Wi-Fi connection.
+- Simultaneous USB tethering and Wi-Fi operation.
+- PC backend connectivity.
+- Background operation.
+- Battery optimization behavior.
+
+Do not claim two-way audio works unless actual two-direction voice has been verified in a real cellular call.
+
+---
+
+## 15. DELIVERABLES
+
+Generate a complete Android Studio project.
+
+Required output:
+
+1. Complete Kotlin source code.
+2. Complete Gradle configuration.
+3. AndroidManifest.xml.
+4. Runtime permission implementation.
+5. Jetpack Compose UI.
+6. REST API client.
+7. Socket.IO integration.
+8. Pairing flow.
+9. Secure authentication.
+10. Gateway foreground service.
+11. Telephony integration.
+12. Audio capability checker.
+13. USB/Wi-Fi connectivity implementation.
+14. Unit tests.
+15. Integration tests.
+16. README.md.
+17. Backend integration documentation.
+18. Physical device test guide.
+19. Release build instructions.
+20. APK generation instructions.
+
+Use a clear package name such as:
+
+`com.narayan.connect.gateway`
+
+Keep all source code organized and maintainable.
+
+Do not place the entire application in one Kotlin file.
+
+---
+
+## 16. BUILD AND RELEASE REQUIREMENTS
+
+The application must:
+
+- Compile successfully.
+- Pass Kotlin compilation.
+- Pass unit tests.
+- Pass Android lint checks where applicable.
+- Build a debug APK.
+- Provide release signing instructions.
+- Avoid committing signing keys.
+- Include version information.
+- Include an application icon.
+- Include a proper splash screen.
+
+Provide commands to build:
+
+```bash
+./gradlew clean
+./gradlew test
+./gradlew assembleDebug
+```
+
+Expected debug APK:
+
+`app/build/outputs/apk/debug/app-debug.apk`
+
+Do not claim a successful build until the build command actually succeeds.
+
+---
+
+## 17. DEVELOPMENT RULES
+
+Follow these rules throughout development:
+
+1. Inspect all existing backend contracts before writing integration code.
+2. Do not modify the existing Node.js backend unless explicitly requested.
+3. Do not invent endpoints.
+4. Do not fake hardware capabilities.
+5. Do not fake SIM calls.
+6. Do not fake two-way audio.
+7. Do not bypass Android security restrictions.
+8. Do not silently initiate calls.
+9. Do not expose secrets.
+10. Do not use ADB as the production communication architecture.
+11. Do not alter router configuration.
+12. Do not claim an unsupported feature is complete.
+13. Use real physical-device testing wherever required.
+14. Keep the app compatible with the existing backend version 1.0.0.
+15. Keep future backend extensions backward-compatible.
+
+If a required capability cannot be implemented using public Android APIs, explain exactly why and provide a realistic alternative architecture.
+
+---
+
+## 18. FINAL ACCEPTANCE CRITERIA
+
+The project is acceptable only when:
+
+- The Android project opens in Android Studio.
+- The app builds successfully.
+- The phone pairs with the existing Narayan Connect backend.
+- The backend authenticates the phone.
+- Socket.IO connects and reconnects.
+- Device heartbeat works.
+- Phone network information is reported accurately.
+- USB and Wi-Fi connectivity are tested.
+- Native telephony integration is implemented within Android's actual permissions.
+- Call-state events synchronize correctly.
+- Unsupported remote call-control commands are clearly identified.
+- Audio bridge capability is accurately detected.
+- Unsupported audio capture is not falsely advertised.
+- Security checks are implemented.
+- All known limitations are documented.
+
+### FINAL INSTRUCTION
+
+Work in phases, but produce the complete project rather than stopping after a design or architecture explanation.
+
+**Phase 1:** Inspect the Android environment and existing API contract.
+
+**Phase 2:** Create the Android Studio project and architecture.
+
+**Phase 3:** Implement pairing, authentication and Socket.IO.
+
+**Phase 4:** Implement connectivity and gateway service.
+
+**Phase 5:** Implement native SIM and Telecom integration.
+
+**Phase 6:** Implement audio capability investigation and supported audio providers.
+
+**Phase 7:** Implement the complete UI.
+
+**Phase 8:** Run tests, build the APK and document physical-device verification.
+
+At the end, provide a clear implementation report with these separate categories:
+
+- Fully implemented.
+- Implemented but awaiting physical-device verification.
+- Requires additional Windows backend work.
+- Requires Android privileged/OEM access.
+- Unsupported on the tested device.
+
+Do not mark a feature complete just because its code or UI exists.
+
+The goal is a real, secure and maintainable Narayan Connect Android Gateway that integrates with the existing Windows Node.js backend.

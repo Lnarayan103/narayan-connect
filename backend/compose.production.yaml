@@ -1,0 +1,39 @@
+services:
+  narayan-connect-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: narayan-connect-api:1.0.2
+    container_name: narayan-connect-api
+    restart: unless-stopped
+    init: true
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 8765
+      DATABASE_PATH: /app/data/narayan-connect-v1.sqlite
+      FILE_STORAGE_PATH: /app/data/files
+      CORS_ORIGIN: https://sntrades.in,https://www.sntrades.in,http://localhost:3001,http://127.0.0.1:3001,http://localhost:4173,http://127.0.0.1:4173,app://narayan-connect
+      ALLOW_INSECURE_PROXY: "true"
+    expose:
+      - "8765"
+    volumes:
+      - narayan-connect-data:/app/data
+    networks:
+      - snt-net
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  narayan-connect-data:
+    external: true
+    name: narayan-connect-data
+
+networks:
+  snt-net:
+    external: true
+    name: snt-net

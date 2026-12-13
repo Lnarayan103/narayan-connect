@@ -1,0 +1,6 @@
+{
+  "name": "Narayan Connect",
+  "description": "Local-first Windows and Android Personal Telecom & Network OS dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
